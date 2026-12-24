@@ -1,0 +1,145 @@
+{
+  "name": "SO-1 Knowledge Loader",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3f6d73a7-5848-4281-b244-0c4f4a09b467",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "const articles = [\n  ['Shipping', 'Orders ship within 2 business days. Metro Manila delivery takes 2-3 days. Visayas and Mindanao take 4-7 days. Tracking numbers are emailed once the parcel ships.'],\n  ['Returns', 'Items may be returned within 7 days of delivery if unused and in original packaging. The customer pays return shipping unless the item is defective or wrong.'],\n  ['Refunds', 'Approved refunds are processed within 5-10 business days to the original payment method. Refunds always need staff approval.'],\n  ['Warranty', 'Electronics have a 6-month warranty against factory defects. Water and drop damage are not covered.'],\n  ['Password', 'To reset a password, click Forgot password on the login page. The reset link expires after 30 minutes. Check the spam folder.'],\n  ['Payments', 'We accept GCash, Maya, credit cards and cash on delivery. Cash on delivery is limited to orders under 5,000 pesos.']\n];\nreturn articles.map(([source, text]) => ({ json: { source, text } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "63d244b0-a136-430d-9087-de48a43f9331",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "tindatech_kb",
+          "mode": "list",
+          "cachedResultName": "tindatech_kb"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        448,
+        16
+      ],
+      "id": "722cc5c4-b384-4b60-9339-94565f6effbd",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-2"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        448,
+        224
+      ],
+      "id": "f75faa32-8fc2-4260-812e-fd9d733eae6c",
+      "name": "Embeddings Google Gemini"
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $json.source }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        224
+      ],
+      "id": "3b41c0db-3cb8-4353-a77e-0fc1284a8a81",
+      "name": "Default Data Loader"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "kSBuh9zYJp0KBYN5",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "nodeGroups": [],
+  "id": "IEx1DWuq73V9hqck",
+  "tags": []
+}

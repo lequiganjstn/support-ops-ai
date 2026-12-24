@@ -1,0 +1,126 @@
+{
+  "name": "SO-6 Daily Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "11d8579c-d2b4-4ddd-b13e-a51db469998b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_DATA_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "tickets"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "a26091d5-e5b9-4895-8ed7-6cd08f001a5d",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const since = Date.now() - 24 * 60 * 60 * 1000;\nconst rows = $input.all().map(i => i.json)\n  .filter(r => r.createdAt && new Date(r.createdAt).getTime() >= since);\n\nconst count = key => rows.reduce((a, r) => {\n  a[r[key]] = (a[r[key]] || 0) + 1;\n  return a;\n}, {});\n\nconst auto = rows.filter(r => r.status === 'auto_sent').length;\nconst rate = rows.length ? Math.round(auto / rows.length * 100) : 0;\n\nreturn [{ json: { report:\n  `Tickets (24h): ${rows.length}\\nAuto-resolved: ${rate}%\\n` +\n  `By category: ${JSON.stringify(count('category'))}\\n` +\n  `By status: ${JSON.stringify(count('status'))}` } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "314541de-a2ec-47d4-bc02-609c9eca25c6",
+      "name": "Report"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_CHAT_ID",
+        "text": "={{ $json.report }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "9b6ddbfe-1e53-4a01-a357-65876d247b92",
+      "name": "Send a text message",
+      "webhookId": "25039d0f-5f56-4465-8bc3-c0dd76718f0f"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "kSBuh9zYJp0KBYN5",
+    "timezone": "Asia/Manila",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "nodeGroups": [],
+  "id": "Kfh6AOgDOv378r0x",
+  "tags": []
+}
